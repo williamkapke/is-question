@@ -30,9 +30,8 @@ npm install is-question
 
 ### For Claude Code Hook
 ```bash
-git clone https://github.com/williamkapke/is-question.git
-cd is-question
-npm install
+npm install -g is-question
+# Or use npx without installing globally
 ```
 
 ## Usage
@@ -54,7 +53,7 @@ The primary use case is as a hook for Claude Code to ensure questions are answer
         "hooks": [
           {
             "type": "command",
-            "command": "/path/to/is-question/bin/is-question.js -log"
+            "command": "npx is-question -log"
           }
         ]
       }
@@ -65,7 +64,7 @@ The primary use case is as a hook for Claude Code to ensure questions are answer
         "hooks": [
           {
             "type": "command",
-            "command": "/path/to/is-question/bin/is-question.js -log"
+            "command": "npx is-question -log"
           }
         ]
       }
@@ -76,7 +75,7 @@ The primary use case is as a hook for Claude Code to ensure questions are answer
         "hooks": [
           {
             "type": "command",
-            "command": "/path/to/is-question/bin/is-question.js -log"
+            "command": "npx is-question -log"
           }
         ]
       }
@@ -87,7 +86,7 @@ The primary use case is as a hook for Claude Code to ensure questions are answer
         "hooks": [
           {
             "type": "command",
-            "command": "/path/to/is-question/bin/is-question.js -log"
+            "command": "npx is-question -log"
           }
         ]
       }
