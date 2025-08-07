@@ -2,14 +2,17 @@
 
 > Detect if text contains a genuine question that expects an answer using AI
 
-A Node.js module and CLI tool that uses Ollama AI models to intelligently determine whether text contains a real question that expects an answer, distinguishing from rhetorical questions, exclamations, and statements.
+A Node.js module and Claude Code hook that uses Ollama AI models to intelligently determine whether text contains a real question that expects an answer, distinguishing from rhetorical questions, exclamations, and statements.
 
 ## Features
 
 - **Smart Detection**: Understands context to differentiate genuine questions from rhetorical ones
-- **CLI Tool**: Simple command-line interface for quick text analysis  
+- **Claude Code Hook**: Integrates with Claude Code to enforce question-first interactions
+- **Safe Tool Whitelist**: Allows information-gathering tools while blocking actions during questions
+- **Explicit Directives**: Override detection with `COMMAND:` or `QUESTION:` prefixes
+- **Session Management**: Tracks question state across interactions
+- **Detailed Logging**: JSONL logs for debugging hook behavior
 - **Module API**: Import and use in your Node.js applications
-- **Customizable**: Choose different Ollama models for analysis
 - **Fast**: ~150ms average response time with cached models
 
 ## Prerequisites
@@ -20,45 +23,117 @@ A Node.js module and CLI tool that uses Ollama AI models to intelligently determ
 
 ## Installation
 
-### Global CLI Tool
-```bash
-npm install -g is-question
-```
-
 ### As a Module
 ```bash
 npm install is-question
 ```
 
-## Usage
-
-### CLI
-
+### For Claude Code Hook
 ```bash
-# Basic usage
-is-question "What time is it?"
-# Output: true
-
-is-question "This is a statement."
-# Output: false
-
-# With verbose output
-is-question -v "Can you help me?"
-# Output:
-# Analyzing: "Can you help me?"
-# Model: qwen2.5-coder:7b
-# Time: 145ms
-# true
-
-# Use a different model
-is-question -m llama2 "Is this working?"
+git clone https://github.com/williamkapke/is-question.git
+cd is-question
+npm install
 ```
 
-#### CLI Options
+## Usage
 
-- `-h, --help` - Show help message
-- `-m, --model MODEL` - Specify Ollama model (default: qwen2.5-coder:7b)
-- `-v, --verbose` - Show detailed analysis with timing
+### Claude Code Hook Integration
+
+The primary use case is as a hook for Claude Code to ensure questions are answered before actions are taken.
+
+#### Setup
+
+1. Add to your `~/.claude/settings.json`:
+
+```json
+{
+  "hooks": {
+    "UserPromptSubmit": [
+      {
+        "matcher": ".*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/path/to/is-question/bin/is-question.js -log"
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": ".*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/path/to/is-question/bin/is-question.js -log"
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "matcher": ".*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/path/to/is-question/bin/is-question.js -log"
+          }
+        ]
+      }
+    ],
+    "SessionStart": [
+      {
+        "matcher": ".*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/path/to/is-question/bin/is-question.js -log"
+          }
+        ]
+      }
+    ]
+  }
+}
+```
+
+2. Restart Claude Code or reload settings
+
+#### How It Works
+
+When you interact with Claude Code:
+
+1. **Questions are detected**: The hook identifies genuine questions vs commands
+2. **Safe tools allowed**: Information-gathering tools (Read, Grep, WebSearch, etc.) remain available
+3. **Actions blocked**: Modifying tools (Edit, Write, Bash, etc.) are blocked until the question is answered
+4. **Override available**: Use `COMMAND:` prefix to force command interpretation
+
+#### Safe Tools (Always Allowed)
+
+- `Read` - Read files
+- `Grep` - Search file contents
+- `Glob` - Find files by pattern
+- `LS` - List directory contents  
+- `WebFetch` - Fetch web content
+- `WebSearch` - Search the web
+- `TodoRead` - Read todo lists
+
+#### Explicit Directives
+
+Override automatic detection:
+
+```bash
+# Force as command (won't be detected as question)
+COMMAND: What's in the config file? Update it to use port 3000.
+
+# Force as question (will block actions)
+QUESTION: The code works perfectly.
+```
+
+#### Session Management
+
+- State saved in `~/.claude/MadameClaude/{session_id}.json`
+- Logs written to `~/.claude/MadameClaude/{session_id}.jsonl` (with `-log` flag)
+- Automatically cleaned up on session end
 
 ### Module API
 
@@ -101,6 +176,21 @@ Determines if text contains a genuine question that expects an answer.
 
 #### Returns
 - `Promise<boolean>` - Whether the text contains a real question
+
+## Debugging
+
+Enable logging with the `-log` flag to see detailed hook behavior:
+
+```bash
+# View logs for current session
+cat ~/.claude/MadameClaude/*.jsonl | jq .
+```
+
+Log entries include:
+- Hook events received
+- Question detection results
+- Tool blocking/allowing decisions
+- Session state changes
 
 ## Performance
 
