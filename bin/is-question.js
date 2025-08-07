@@ -7,6 +7,19 @@ import os from 'os';
 // Check if -log flag is present
 const enableLogging = process.argv.includes('-log');
 
+// Tools that are safe to use when answering questions (read-only operations)
+const SAFE_TOOLS = new Set([
+  'Read',
+  'Grep', 
+  'Glob',
+  'LS',
+  'WebFetch',
+  'WebSearch',
+  'ListMcpResourcesTool',
+  'ReadMcpResourceTool',
+  'TodoRead'  // Reading todos is safe
+]);
+
 // Get session state file path
 function getSessionPath(session_id) {
   const dir = path.join(os.homedir(), '.claude', 'MadameClaude');
@@ -144,15 +157,17 @@ async function handleHook() {
       case 'PreToolUse': {
         // Load session state to check if user asked a question
         const state = await loadSessionState(session_id);
+        const toolName = hookData.tool_name;
         
         await writeLog(session_id, {
           event: 'pretooluse_check',
           state,
-          tool: hookData.tool_name
+          tool: toolName
         });
 
-        if (state.hasQuestion) {
-          // Block tool use with exit(2)
+        // Check if tool should be blocked
+        if (state.hasQuestion && !SAFE_TOOLS.has(toolName)) {
+          // Block non-safe tool use with exit(2)
           const response = {
             error: `THE USER ASKED A QUESTION. You must answer the question before performing any actions. Focus on providing a clear answer to the user's question first.`
           };
@@ -160,6 +175,8 @@ async function handleHook() {
           await writeLog(session_id, {
             event: 'blocking_tool',
             response,
+            tool: toolName,
+            reason: 'question_pending_unsafe_tool',
             exit_code: 2
           });
           
@@ -167,9 +184,12 @@ async function handleHook() {
           console.error(JSON.stringify(response));
           process.exit(2);  // Exit code 2 blocks the tool use
         } else {
+          const reason = state.hasQuestion ? 'safe_tool_allowed' : 'no_question_pending';
+          
           await writeLog(session_id, {
             event: 'allowing_tool',
-            tool: hookData.tool_name
+            tool: toolName,
+            reason
           });
           
           // Allow tool use
