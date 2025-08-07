@@ -109,12 +109,25 @@ async function handleHook() {
     switch (hook_event_name) {
       case 'UserPromptSubmit': {
         const prompt = hookData.prompt;
-        const hasQuestion = await isQuestion(prompt);
+        let hasQuestion;
+        let detectionMethod = 'ai';
+        
+        // Check for explicit directives
+        if (prompt.startsWith('COMMAND:')) {
+          hasQuestion = false;
+          detectionMethod = 'explicit_command';
+        } else if (prompt.startsWith('QUESTION:')) {
+          hasQuestion = true;
+          detectionMethod = 'explicit_question';
+        } else {
+          hasQuestion = await isQuestion(prompt);
+        }
 
         await writeLog(session_id, {
           event: 'question_detection',
           prompt,
-          hasQuestion
+          hasQuestion,
+          detectionMethod
         });
 
         // Save state
@@ -168,8 +181,9 @@ async function handleHook() {
         // Check if tool should be blocked
         if (state.hasQuestion && !SAFE_TOOLS.has(toolName)) {
           // Block non-safe tool use with exit(2)
+          const safeToolsList = Array.from(SAFE_TOOLS).join(', ');
           const response = {
-            error: `THE USER ASKED A QUESTION. You must answer the question before performing any actions. Focus on providing a clear answer to the user's question first.`
+            error: `THE USER ASKED A QUESTION. You must answer the question before performing any actions. You may use these tools to help answer: ${safeToolsList}. To override if this was a command, press ↑ and resubmit your prompt starting with "COMMAND:"`
           };
           
           await writeLog(session_id, {
