@@ -4,8 +4,16 @@ import fs from 'fs/promises';
 import path from 'path';
 import os from 'os';
 
-// Check if -log flag is present
-const enableLogging = process.argv.includes('-log');
+// Parse command-line arguments
+const args = process.argv.slice(2);
+const enableLogging = args.includes('-log');
+
+// Get model from command-line arguments
+let modelName = 'qwen2.5-coder:7b'; // default
+const modelIndex = args.findIndex(arg => arg === '--model' || arg === '-m');
+if (modelIndex !== -1 && args[modelIndex + 1]) {
+  modelName = args[modelIndex + 1];
+}
 
 // Tools that are safe to use when answering questions (read-only operations)
 const SAFE_TOOLS = new Set([
@@ -120,14 +128,15 @@ async function handleHook() {
           hasQuestion = true;
           detectionMethod = 'explicit_question';
         } else {
-          hasQuestion = await isQuestion(prompt);
+          hasQuestion = await isQuestion(prompt, modelName);
         }
 
         await writeLog(session_id, {
           event: 'question_detection',
           prompt,
           hasQuestion,
-          detectionMethod
+          detectionMethod,
+          model: modelName
         });
 
         // Save state

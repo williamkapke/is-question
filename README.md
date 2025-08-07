@@ -53,7 +53,7 @@ The primary use case is as a hook for Claude Code to ensure questions are answer
         "hooks": [
           {
             "type": "command",
-            "command": "npx is-question -log"
+            "command": "npx -y is-question@latest"
           }
         ]
       }
@@ -64,7 +64,7 @@ The primary use case is as a hook for Claude Code to ensure questions are answer
         "hooks": [
           {
             "type": "command",
-            "command": "npx is-question -log"
+            "command": "npx -y is-question@latest"
           }
         ]
       }
@@ -75,7 +75,7 @@ The primary use case is as a hook for Claude Code to ensure questions are answer
         "hooks": [
           {
             "type": "command",
-            "command": "npx is-question -log"
+            "command": "npx -y is-question@latest"
           }
         ]
       }
@@ -86,7 +86,7 @@ The primary use case is as a hook for Claude Code to ensure questions are answer
         "hooks": [
           {
             "type": "command",
-            "command": "npx is-question -log"
+            "command": "npx -y is-question@latest"
           }
         ]
       }
@@ -96,6 +96,36 @@ The primary use case is as a hook for Claude Code to ensure questions are answer
 ```
 
 2. Restart Claude Code or reload settings
+
+#### Configuration Options
+
+**Using a different model:**
+```json
+{
+  "hooks": {
+    "UserPromptSubmit": [
+      {
+        "matcher": ".*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "npx -y is-question@latest --model llama2"
+          }
+        ]
+      }
+    ]
+    // ... same for other hooks
+  }
+}
+```
+
+**Enable debug logging:**
+```json
+{
+  "type": "command", 
+  "command": "npx -y is-question@latest -log"
+}
+```
 
 #### How It Works
 
@@ -193,9 +223,15 @@ Log entries include:
 
 ## Performance
 
-- 100% accuracy on genuine questions
-- 78% overall accuracy on nuanced cases  
-- ~150ms average response time (with model cached)
+### Default Model: qwen2.5-coder:7b
+
+The `qwen2.5-coder:7b` model is used as the default due to its excellent balance of accuracy and speed:
+
+- **100% accuracy on genuine questions** - Never misses real questions
+- **78% overall accuracy on nuanced cases** - Good at detecting rhetorical questions and commands
+- **~150ms average response time** - Fast enough for real-time hook usage (with model cached)
+
+These performance characteristics make it ideal for the hook use case where both accuracy and speed are critical. Other models can be specified via the `--model` flag if different trade-offs are needed.
 
 ## License
 
